@@ -1,12 +1,13 @@
 ---
 name: promptic
-description: Integrate the Promptic Python SDK for LLM observability, tracing, prompt evaluation and optimization, datasets, and Agent Optimization. Use when code imports `promptic_sdk`; when the user asks to trace, evaluate, optimize, benchmark, or deploy an agent or prompt; or when running an agent externally and submitting predictions, files, or traces for scoring. Also use for OpenTelemetry-based LLM, architecture, workflow, and semantic parent/child tracing, canonical datasets, or programmatic AI Component management.
+description: Integrate the Promptic Python SDK for LLM observability, tracing, prompt evaluation and optimization, datasets, and Agent Optimization. Use when code imports `promptic_sdk`; when the user asks to trace, evaluate, optimize, benchmark, or deploy an agent or prompt; when running an agent externally and submitting predictions, files, or traces for scoring; or when the user wants Promptic to optimize an Agent automatically with billed Auto Engineer optimization runs. Also use for OpenTelemetry-based LLM, architecture, workflow, and semantic parent/child tracing, canonical datasets, or programmatic AI Component management.
 ---
 
 # Promptic Python SDK
 
 SDK and CLI for the [Promptic](https://promptic.eu) platform — LLM tracing,
-prompt evaluation and optimization, and Agent Optimization.
+prompt evaluation and optimization, and Agent Optimization with external
+submissions or Auto Engineer optimization runs.
 
 ## Installation
 
@@ -321,8 +322,34 @@ Score Output fields with one targeted check per field (`ExactMatch`,
 match) and its `FieldScoring` helper are deprecated and rejected for new or
 changed evaluators; never recommend them, and migrate existing ones as the
 benchmark reference describes.
-Do not add or describe Auto Engineer or autonomous optimization loops; they are
-not part of this workflow.
+This external-submission workflow is the default when the user builds and runs
+variants themselves, and whenever managed optimization runs are not enabled.
+When the user asks Promptic to optimize an Agent automatically, or names the
+Auto Engineer, use the next section instead.
+
+## Agent Optimization: Auto Engineer optimization runs
+
+The Auto Engineer writes complete variants as code, runs them on managed
+Promptic infrastructure against the Agent's published benchmark, scores them
+with its evaluation plan, and iterates on the winners. One invocation is an
+optimization run; its variants land on the same leaderboard as submitted ones.
+Follow [references/auto-engineer.md](references/auto-engineer.md) for
+preconditions, settings, execution environments, waiting, stopping, results,
+exporting the winning variant, continuing, and failure codes. The SDK surface
+is `AgentGymClient().optimization_runs` and `list_execution_environments()`;
+the CLI is `promptic agent-gym auto-engineer ...` and
+`promptic agent-gym environments`. A start refused with 403
+`managed_agent_gym_execution_disabled` means managed runs are not enabled:
+tell the user and offer external submissions instead.
+
+**Optimization runs spend the user's money.** Always get the estimate first,
+show the user minimum/probable/maximum cost and the chosen settings, recommend
+a `max_spend_cents` budget of at least the estimate's `minimumBudgetCents`, and
+start only after the user explicitly approved that specific run. Pass `--yes`
+only for a run the user approved with exactly those settings. Never start,
+continue, or re-start a run on your own initiative (including after a
+failure), and never raise a budget without asking. Stopping
+a run is always allowed; offer it when something looks wrong.
 
 ## Prompt evaluation without optimization
 
@@ -504,6 +531,18 @@ promptic agent-gym run <benchmark-id> my_agent:run \
 promptic agent-gym results <benchmark-id> <run-id>
 promptic agent-gym compare-runs <benchmark-id> <baseline-run-id> <candidate-run-id>
 promptic agent-gym reevaluate <benchmark-id> <run-id>
+
+# Agent Optimization: Auto Engineer (billed; estimate and get approval first)
+promptic agent-gym environments                         # Execution environments (read-only)
+promptic agent-gym auto-engineer estimate <benchmark-id> --max-generations 2 --variants-per-generation 2
+promptic agent-gym auto-engineer start <benchmark-id> --max-spend-cents <cents>  # Confirms; --yes only after approval
+promptic agent-gym auto-engineer wait <run-id> --timeout 1800
+promptic agent-gym auto-engineer get <run-id>           # Best variant, cost, budget
+promptic agent-gym auto-engineer list
+promptic agent-gym auto-engineer activity <run-id> --all
+promptic agent-gym auto-engineer export <run-id> -o auto-engineer/variant.py
+promptic agent-gym auto-engineer stop <run-id>
+promptic agent-gym auto-engineer continue <run-id>      # New billed run from the best variant
 
 # AI Application
 promptic ai-application info         # Show current AI Application details
