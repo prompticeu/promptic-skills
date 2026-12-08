@@ -245,8 +245,8 @@ resume after a restart, or control protocol steps directly.
 ### Auto Engineer optimization runs
 
 Billed. Follow the consent rules in [auto-engineer.md](auto-engineer.md)
-before any `start` or `continue_from`. Requires the SDK/CLI release that adds
-optimization runs. `AsyncAgentGymClient` exposes the same methods (await them;
+before any `start` or `continue_from`. Requires `promptic-sdk` 1.10.0 or
+later. `AsyncAgentGymClient` exposes the same methods (await them;
 `iter_activity` is an async iterator, and `wait` accepts sync or async
 callbacks).
 

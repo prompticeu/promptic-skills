@@ -13,9 +13,8 @@ variants themselves, or managed runs are not available, use
 [agent-gym.md](agent-gym.md) instead. Both share the same benchmark and
 leaderboard, so they can be mixed.
 
-<!-- TODO(release): name the minimum promptic-sdk version that adds optimization runs. -->
-Requires the SDK/CLI release that adds Auto Engineer optimization runs. Check
-that `from promptic_sdk import OptimizationRunConfig` works and that
+Requires `promptic-sdk` 1.10.0 or later. Check that
+`from promptic_sdk import OptimizationRunConfig` works and that
 `promptic agent-gym auto-engineer --help` exists; otherwise upgrade rather than
 calling the API by hand.
 
