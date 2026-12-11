@@ -1,12 +1,13 @@
 ---
 name: promptic
-description: Integrate the Promptic Python SDK for LLM observability, tracing, prompt optimization, datasets, and Agent Optimization. Use when code imports `promptic_sdk`; when the user asks to trace, optimize, benchmark, or deploy an agent or prompt; or when running an agent externally and submitting predictions, files, or traces for scoring. Also use for OpenTelemetry-based LLM, architecture, workflow, and semantic parent/child tracing, canonical datasets, or programmatic AI Component management.
+description: Integrate the Promptic Python SDK for LLM observability, tracing, prompt evaluation and optimization, datasets, and Agent Optimization. Use when code imports `promptic_sdk`; when the user asks to trace, evaluate, optimize, benchmark, or deploy an agent or prompt; when running an agent externally and submitting predictions, files, or traces for scoring; or when the user wants Promptic to optimize an Agent automatically with billed Auto Engineer optimization runs. Also use for OpenTelemetry-based LLM, architecture, workflow, and semantic parent/child tracing, canonical datasets, or programmatic AI Component management.
 ---
 
 # Promptic Python SDK
 
 SDK and CLI for the [Promptic](https://promptic.eu) platform — LLM tracing,
-prompt optimization, and Agent Optimization.
+prompt evaluation and optimization, and Agent Optimization with external
+submissions or Auto Engineer optimization runs.
 
 ## Installation
 
@@ -316,10 +317,48 @@ existing-benchmark discovery, callback contract, resumable sessions, durable
 uploads, scoring submission, result inspection, comparison, and recovery. For
 exact public signatures, also read the Agent Optimization section of
 [references/api.md](references/api.md).
-For `FieldScoring`, select scalar or array behavior with the single `method=`
-argument. Do not use the retired `strategy` or `array_strategy` keywords.
-Do not add or describe Auto Engineer or autonomous optimization loops; they are
-not part of this workflow.
+Score Output fields with one targeted check per field (`ExactMatch`,
+`ContainsText`, `SemanticSimilarity`, `AIJudge`). `FieldLevelJudge` (Schema
+match) and its `FieldScoring` helper are deprecated and rejected for new or
+changed evaluators; never recommend them, and migrate existing ones as the
+benchmark reference describes.
+This external-submission workflow is the default when the user builds and runs
+variants themselves, and whenever managed optimization runs are not enabled.
+When the user asks Promptic to optimize an Agent automatically, or names the
+Auto Engineer, use the next section instead.
+
+## Agent Optimization: Auto Engineer optimization runs
+
+The Auto Engineer writes complete variants as code, runs them on managed
+Promptic infrastructure against the Agent's published benchmark, scores them
+with its evaluation plan, and iterates on the winners. One invocation is an
+optimization run; its variants land on the same leaderboard as submitted ones.
+Follow [references/auto-engineer.md](references/auto-engineer.md) for
+preconditions, settings, execution environments, waiting, stopping, results,
+exporting the winning variant, continuing, and failure codes. The SDK surface
+is `AgentGymClient().optimization_runs` and `list_execution_environments()`;
+the CLI is `promptic agent-gym auto-engineer ...` and
+`promptic agent-gym environments`. A start refused with 403
+`managed_agent_gym_execution_disabled` means managed runs are not enabled:
+tell the user and offer external submissions instead.
+
+**Optimization runs spend the user's money.** Always get the estimate first,
+show the user minimum/probable/maximum cost and the chosen settings, recommend
+a `max_spend_cents` budget of at least the estimate's `minimumBudgetCents`, and
+start only after the user explicitly approved that specific run. Pass `--yes`
+only for a run the user approved with exactly those settings. Never start,
+continue, or re-start a run on your own initiative (including after a
+failure), and never raise a budget without asking. Stopping
+a run is always allowed; offer it when something looks wrong.
+
+## Prompt evaluation without optimization
+
+When a local coding agent authors prompt candidates and Promptic should only run
+and score them, use evaluation-only experiments (`epochs=0`). Follow
+[references/prompt-evaluation.md](references/prompt-evaluation.md) for candidate
+duplication, sync/async SDK and CLI support, bounded status polling, per-case
+failure inspection, comparison and compatibility notes. Use Agent Optimization
+when the full Agent executes externally and submits its outputs instead.
 
 ## Prompt Optimization Workflow
 
@@ -376,6 +415,65 @@ with PrompticClient() as client:
     prompt = client.get_deployed_prompt("comp_...")
     print(prompt["prompt"])
 ```
+
+### Custom code evaluators
+
+For custom deterministic scoring of a prompt experiment, use evaluator type
+`codeFunction` with Python or JavaScript source defining `score(row)`. Coding
+agents can create these through the SDK or the CLI; code executes in the
+platform's isolated sandbox, not in the client process. With the matching
+SDK/CLI and server release, use
+`test_code_evaluator()` / `get_code_evaluator_test()` or `promptic evaluators test`
+/ `test-result` to probe explicit sample outputs before starting a model run.
+Experiment rows contain only `id`, `input_variables`, `expected`, and `predicted`; Python uses dictionary keys such as
+`row["input_variables"]`. Function errors fail evaluation, not quality scores.
+
+Agent Optimization benchmarks accept the same functions as the repeatable
+`CodeFunction` evaluator (CLI kind `code_function`). Its row is different:
+`id`, `inputs`, `output`, `expected_output`, and `expected_behavior`, all as
+native JSON values, and a function error fails only that case. See the Code
+Function section of [references/agent-benchmark.md](references/agent-benchmark.md).
+Read [references/code-evaluators.md](references/code-evaluators.md)
+for creation examples, row fields, return values, sandbox restrictions, version
+requirements, and the evaluation-only candidate workflow. Do not run uploaded
+evaluator source locally or assume saving it proves it works.
+
+### Multi-message prompts
+
+Preserve system, user, and assistant messages as an ordered message list; do not
+flatten a chat prompt into one string. `{var}` placeholders work inside message
+content and must match the case's `inputPayload` keys. Put expected answers in
+`expectedPayload`, not in a user or assistant message used as an input.
+
+SDK releases with chat-template creation support accept `prompt_format` and
+`initial_prompt_messages`. For older clients, create the pending experiment,
+then set the message contract with `update_experiment` using the API's camelCase
+field names, as shown below. Do this before starting the experiment; updates
+after it starts are rejected.
+
+```python
+with PrompticClient() as client:
+    exp = client.create_experiment(
+        ai_component_id="comp_...",
+        target_model="gpt-5.6-luna",
+        task_type="classification",
+        input_variables=[{"name": "message", "column": "message"}],
+    )
+    client.update_experiment(
+        exp["id"],
+        promptFormat="multi_message",
+        initialPromptMessages=[
+            {"role": "system", "content": "Classify the message as positive or negative."},
+            {"role": "user", "content": "{message}"},
+        ],
+    )
+    # Upload cases to exp["datasetId"] and add evaluators as above, then start.
+```
+
+Async clients use the same fields with awaited calls. For direct API creation,
+send `promptFormat: "multi_message"`, `initialPromptMessages`, and `inputVariables`
+in the experiment creation body. Check the installed SDK signature before using
+new creation arguments; do not assume every API field has a snake_case SDK parameter.
 
 ### Guide an experiment
 
@@ -434,6 +532,18 @@ promptic agent-gym results <benchmark-id> <run-id>
 promptic agent-gym compare-runs <benchmark-id> <baseline-run-id> <candidate-run-id>
 promptic agent-gym reevaluate <benchmark-id> <run-id>
 
+# Agent Optimization: Auto Engineer (billed; estimate and get approval first)
+promptic agent-gym environments                         # Execution environments (read-only)
+promptic agent-gym auto-engineer estimate <benchmark-id> --max-generations 2 --variants-per-generation 2
+promptic agent-gym auto-engineer start <benchmark-id> --max-spend-cents <cents>  # Confirms; --yes only after approval
+promptic agent-gym auto-engineer wait <run-id> --timeout 1800
+promptic agent-gym auto-engineer get <run-id>           # Best variant, cost, budget
+promptic agent-gym auto-engineer list
+promptic agent-gym auto-engineer activity <run-id> --all
+promptic agent-gym auto-engineer export <run-id> -o auto-engineer/variant.py
+promptic agent-gym auto-engineer stop <run-id>
+promptic agent-gym auto-engineer continue <run-id>      # New billed run from the best variant
+
 # AI Application
 promptic ai-application info         # Show current AI Application details
 promptic ai-application list         # List accessible AI Applications
@@ -459,14 +569,16 @@ promptic experiments create-tool-selection --component-id <id> --tools tools.jso
 promptic experiments get <id>       # Get experiment details
 promptic experiments update <id>    # Update a pending experiment
 promptic experiments delete <id>    # Delete an experiment
-promptic experiments start <id>     # Start optimization
+promptic experiments start <id>     # Start the configured evaluation or optimization
+promptic experiments duplicate <id> [--evaluate-only] [--start] [-p PROMPT] # Clone cases + evaluators
+promptic experiments cases <id> --iteration-id <iteration-id> [--sort score] [--cursor CURSOR] --json
 promptic experiments cancel <id> [--yes] [--json] # Request cancellation; does not wait
-promptic experiments duplicate <id> [--start] [-p PROMPT]    # Clone experiment (dataset cases + evaluators)
 promptic experiments continue <id> [--start]                 # Clone, seed initial prompt from source's best iteration
 
 # Evaluators
 promptic evaluators list <exp-id>                # List evaluators
 promptic evaluators add <exp-id> -n <name> -t <type>  # Add evaluator
+promptic evaluators add <exp-id> -n "Answer" -t exactMatch --field answer  # Targeted check on one output field
 promptic evaluators delete <exp-id> <eval-id>    # Delete an evaluator
 
 # Iterations
@@ -497,5 +609,5 @@ Enums (Literal types):
 - `ExperimentStatus`: `"pending" | "scheduled" | "running" | "canceling" | "canceled" | "completed" | "failed"`
 - `ModelProvider`: `"openai" | "openrouter" | "custom" | "google"`
 - `TaskType`: `"classification" | "textGeneration" | "structuredOutput" | "toolSelection"` — `"toolSelection"` experiments are created with the dedicated `create_tool_selection_experiment(...)` method, **not** by passing a `task_type` to `create_experiment(...)`; the value is also surfaced by `get_experiment(...)` / `list_experiments(...)` for existing tool-selection / MCP-optimization experiments.
-- `EvaluatorType`: `"f1" | "referenceJudge" | "comparisonJudge" | "generalJudge" | "similarity" | "structuredOutput" | "toolSelection"` — the `toolSelection` evaluator is attached automatically by `create_tool_selection_experiment(...)`; it is not a value to pass into `create_evaluators(...)`, but it is surfaced by `list_evaluators(...)` on a tool-selection experiment.
+- `EvaluatorType`: `"f1" | "referenceJudge" | "comparisonJudge" | "generalJudge" | "similarity" | "structuredOutput" | "exactMatch" | "containsText" | "semanticSimilarity" | "aiJudge" | "codeFunction" | "toolSelection"` — `similarity` and `structuredOutput` (Schema match) remain for existing evaluators only; new setups use `aiJudge` and one targeted check per output field instead. The `toolSelection` evaluator is attached automatically by `create_tool_selection_experiment(...)`; it is not a value to pass into `create_evaluators(...)`, but it is surfaced by `list_evaluators(...)` on a tool-selection experiment.
 - `OptimizerType`: `"promptic" | "prompticV2" | "miproV2" | "bootstrapFewShot" | "gepa"` — `"promptic"` is the legacy v1 value retained for historical experiments; use `"prompticV2"` for new ones.
