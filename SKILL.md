@@ -283,6 +283,13 @@ async with AsyncPrompticClient() as client:
 
 Constructor args: `api_key`, `access_token`, `ai_application_id`, `endpoint`, `timeout` (default 30s). `workspace_id` is a deprecated alias for `ai_application_id`.
 
+### Model discovery
+
+`client.models.list()` (CLI: `promptic models list`) returns `{"data": [...]}`
+with the model `id`s available to the AI Application. Use these `id`s when you
+set a model. An explicit Agent Optimization judge model must have
+`judgeEligible: true`.
+
 ### API reference
 
 For detailed method signatures and parameters, see [references/api.md](references/api.md).
@@ -550,6 +557,9 @@ promptic agent-gym auto-engineer continue <run-id>      # New billed run from th
 promptic ai-application info         # Show current AI Application details
 promptic ai-application list         # List accessible AI Applications
 promptic ai-application select <id>  # Select active AI Application
+
+# Models
+promptic models list                # Models available to the AI Application; Judge=yes marks judge-eligible IDs (--json)
 
 # Traces
 promptic traces list                # List recent traces

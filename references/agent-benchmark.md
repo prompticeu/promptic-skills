@@ -84,6 +84,13 @@ Choose the least complex evaluator that can measure the requirement:
 5. Choose `VerifierAgent` when evaluation requires a multi-step investigation
    across files, outputs, expected evidence, or traces.
 
+Judge models: `AIJudge`, `VerifierAgent`, and `ExpectedBehaviorJudge` accept an
+optional `model`; omit it to use the platform default. An explicit model must be
+an `id` with `judgeEligible: true` from `client.models.list()` (or
+`promptic models list`). Otherwise benchmark create, update, and revision-draft
+writes raise `AgentGymAPIError` with code `invalid_judge_model`, and
+`details["validModelIds"]` lists the allowed IDs.
+
 ### Classification F1
 
 F1 is deterministic and aggregates precision and recall across the benchmark.

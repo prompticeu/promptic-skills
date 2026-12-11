@@ -195,7 +195,9 @@ inline metric scoring into the API's separate binding map. Verifier metrics
 aggregate independently, so `VerifierAgent` has no evaluator-level weight.
 The lower-level `MetricBinding` mapping remains available for compatibility but
 must not configure a metric that already has non-default inline scoring.
-`ExpectedBehaviorJudge` accepts an optional model and a `behavior_compliance`
+`AIJudge`, `VerifierAgent`, and `ExpectedBehaviorJudge` accept an optional
+`model`; an explicit value must be a `judgeEligible` model ID (see
+[Models](#models)). `ExpectedBehaviorJudge` also accepts a `behavior_compliance`
 metric binding.
 
 ```python
@@ -334,6 +336,20 @@ is set with the `ai_application_id` argument (or the `PROMPTIC_AI_APPLICATION_ID
 env var), which the SDK sends as the `X-AI-Application-Id` header; the legacy
 `workspace_id` / `PROMPTIC_WORKSPACE_ID` still work. Component and artifact
 responses expose the scope as `aiApplicationId`.
+
+## Models
+
+```python
+client.models.list() -> AvailableModelList
+```
+
+Returns `{"data": [AvailableModel, ...]}` for the models available to the AI
+Application; disabled models are omitted. Each `AvailableModel` has `id` (pass
+this when selecting a model), `name`, `provider`, `group` (`"openai" |
+"platform" | "google" | "custom" | "openrouter"`), `judgeEligible` (bool), and an
+optional `region` (`"eu" | "us" | "global"`). Only IDs with
+`judgeEligible == True` can be set as an explicit Agent Optimization judge
+model.
 
 ## Components
 
