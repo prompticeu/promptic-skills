@@ -22,7 +22,7 @@ externally run Agent variants.
   changed or resubmit variants if execution inputs changed.
 - **Execute in an isolated or distributed environment:** keep credentials in a
   trusted coordinator, start a resumable session, materialize the frozen
-  inputs, persist each prediction, finalize, wait, and recover by submission ID
+  inputs, persist each prediction, submit, wait, and recover by submission ID
   after interruption.
 - **Let Promptic design and run variants:** when the user asks for an automatic
   or managed optimization, or names the Auto Engineer, use billed Auto
@@ -276,7 +276,7 @@ with AgentGymClient() as gym:
         result = execute_isolated(case, materialized.files)
         submission.add_prediction(case["dataset_case_id"], result)
 
-    submission.finalize(
+    submission.submit(
         idempotency_key="invoice-agent-1.2.0-submit",
     )
     status = submission.wait(max_wait=600, poll_interval=2)
@@ -288,27 +288,30 @@ canonical prediction while the session is open. Lower-level batch uploads are
 limited to 500 cases per request. Keep the submission ID and use
 `resume_submission(benchmark_id, submission_id)` after a process restart.
 
-Finalization verifies exact frozen-case coverage, closes further prediction
+`submit(...)` verifies exact frozen-case coverage, closes further prediction
 writes, and requests scoring for the existing run. Reuse stable idempotency
 keys when retrying the same session creation or scoring submission; using the
 same key for different content returns a conflict.
 
 ## Inspect and compare results
 
-```bash
-promptic agent-gym results "$BENCHMARK_ID" "$RUN_ID"
-promptic agent-gym case-results "$BENCHMARK_ID" "$RUN_ID" --sort score --limit 5
-promptic agent-gym case-result "$BENCHMARK_ID" "$RUN_ID" 42
-promptic agent-gym artifact-download \
-  "$BENCHMARK_ID" "$RUN_ID" 42 0 --output review/report.pdf
-promptic agent-gym compare-runs \
-  "$BENCHMARK_ID" "$BASELINE_RUN_ID" "$CANDIDATE_RUN_ID"
-promptic traces get <linked-trace-id> --json
+The CLI has no result or comparison commands; use the SDK:
+
+```python
+with AgentGymClient() as gym:
+    results = gym.get_run_results(benchmark_id, run_id)
+    weakest = gym.list_case_results(benchmark_id, run_id, sort="score", limit=5)
+    case = gym.get_case_result(benchmark_id, run_id, 42)
+    for artifact in case["artifacts"]:
+        gym.download_prediction_artifact(artifact, f"review/{artifact['storage_object_id']}")
+    comparison = gym.compare_runs(
+        benchmark_id, parent_run_id=baseline_run_id, candidate_run_id=run_id
+    )
 ```
 
-The SDK equivalents are `get_run_results()`, `list_case_results()`,
-`iter_case_results()`, `get_case_result()`, `download_prediction_artifact()`,
-and `compare_runs()`. Review weak and failed cases, judge reasoning, generated
+Use `iter_case_results()` to page through every case, and
+`promptic traces get <linked-trace-id> --json` for a linked trace. Review weak
+and failed cases, judge reasoning, generated
 files, trace evidence, latency, and token usage; do not choose a variant from
 the mean score alone. Paired comparison requires compatible runs from the same
 immutable benchmark and evaluator setup.
@@ -334,11 +337,14 @@ the baseline for the next architecture change.
 
 ## Monitor and recover
 
-```bash
-promptic agent-gym submission-status "$BENCHMARK_ID" "$SUBMISSION_ID"
-promptic agent-gym submission-wait "$BENCHMARK_ID" "$SUBMISSION_ID" --max-wait 600
-promptic agent-gym retry-scoring "$BENCHMARK_ID" "$RUN_ID"
-promptic agent-gym submission-cancel "$BENCHMARK_ID" "$SUBMISSION_ID" --yes
+The CLI has no submission commands; use the SDK:
+
+```python
+with AgentGymClient() as gym:
+    gym.get_submission_status(benchmark_id, submission_id)
+    gym.wait_for_submission(benchmark_id, submission_id, max_wait=600)
+    gym.retry_scoring(benchmark_id, run_id)
+    gym.cancel_submission(benchmark_id, submission_id)
 ```
 
 - Retry scoring only after a recoverable scoring-dispatch failure. It reuses

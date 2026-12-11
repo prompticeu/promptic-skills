@@ -305,7 +305,7 @@ Choose the workflow before writing code:
    existing predictions for evaluator-only changes, or rerun variants when the
    execution contract changed.
 4. **Isolated execution:** use a trusted coordinator and resumable session →
-   materialize inputs → persist predictions → finalize → wait or recover.
+   materialize inputs → persist predictions → submit → wait or recover.
 
 When the task includes creating or revising the benchmark, first read
 [references/agent-benchmark.md](references/agent-benchmark.md). It explains the
@@ -514,7 +514,11 @@ and iterations come back through the normal SDK methods. Use
 
 ## CLI
 
-The `promptic` CLI mirrors the API client. All commands support `--json` for JSON output.
+The `promptic` CLI covers the commands below; run `<command> --help` for options.
+Most read commands accept `--json`; `promptic agent-gym status`, `revisions`,
+and `draft` print JSON by default. Agent Optimization result inspection, run
+comparison, and submission recovery have no CLI commands: use the
+`AgentGymClient` methods in [references/agent-gym.md](references/agent-gym.md).
 
 ```
 # Auth
@@ -528,8 +532,6 @@ promptic agent-gym dataset-pull <benchmark-id> -o ./benchmark-inputs
 promptic agent-gym apply agent.json
 promptic agent-gym run <benchmark-id> my_agent:run \
   --name my-agent --version 1.0.0 --architecture architecture.md
-promptic agent-gym results <benchmark-id> <run-id>
-promptic agent-gym compare-runs <benchmark-id> <baseline-run-id> <candidate-run-id>
 promptic agent-gym reevaluate <benchmark-id> <run-id>
 
 # Agent Optimization: Auto Engineer (billed; estimate and get approval first)

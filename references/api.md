@@ -136,7 +136,7 @@ session = client.start_submission(
 session.get_manifest(page_size=100)
 session.materialize_manifest(destination)
 session.add_prediction(case_id, result)
-session.finalize(*, idempotency_key, metadata=None, trace_policy="best_effort")
+session.submit(*, idempotency_key, identity=None, metadata=None, trace_policy="best_effort")
 session.status()
 session.wait(max_wait=600, poll_interval=2)
 session.cancel()
@@ -146,7 +146,7 @@ client.resume_submission(benchmark_id, submission_id)
 ```
 
 `add_prediction(...)` uploads and persists the case result immediately.
-`finalize(...)` verifies exact frozen-case coverage, closes prediction writes,
+`submit(...)` verifies exact frozen-case coverage, closes prediction writes,
 and requests scoring. Lower-level `upload_predictions(...)` accepts 1-500
 predictions and safely replaces included cases while the session remains open.
 
