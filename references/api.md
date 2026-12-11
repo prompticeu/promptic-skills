@@ -345,6 +345,14 @@ client.update_component_rules(component_id: str, brief: OptimizationBrief, *, ex
 client.delete_component(component_id: str) -> None
 ```
 
+`delete_component` permanently deletes the component and all of its data. For
+an Agent Optimization component it raises `PrompticAPIError` (status `409`,
+message `component_deletion_blocked`) while its benchmark has active runs,
+external submissions, or optimization loops, or while experiments or evaluations
+use its benchmark dataset. Wait for active runs and loops to finish, cancel open
+submissions with `cancel_submission`, and delete experiments that use the dataset
+with `delete_experiment`, then retry.
+
 ## Experiments
 
 ```python
