@@ -313,10 +313,12 @@ Use `iter_case_results()` to page through every case, and
 `promptic traces get <linked-trace-id> --json` for a linked trace. Review weak
 and failed cases, judge reasoning, generated
 files, trace evidence, latency, and token usage; do not choose a variant from
-the mean score alone. Paired comparison requires compatible runs from the same
+the overall score alone. Paired comparison requires compatible runs from the same
 immutable benchmark and evaluator setup.
 
-Inspect `score_status_counts` before trusting an aggregate. Failed, skipped,
+Read each variant's `overall_score` together with its `evaluation_coverage`:
+a partially evaluated variant still gets a score. Inspect `score_status_counts`
+before trusting an aggregate. Failed, skipped,
 and `insufficient_evidence` results indicate missing score coverage even when
 other metrics succeeded. Verifier metrics appear independently and expose
 `source_evaluator_id` plus `metric_key`; do not parse the opaque result ID.

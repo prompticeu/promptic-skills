@@ -238,7 +238,12 @@ client.cancel_submission(benchmark_id, submission_id)
 
 `get_run_results()` includes `score_status_counts`. Verifier evaluator results
 include `source_evaluator_id` and `metric_key`; per-field result maps declare
-their `mean_per_field_scores_basis` as `succeeded_only`.
+their `mean_per_field_scores_basis` as `succeeded_only`. Each `aggregates` entry
+has the variant's `overall_score` (0–1 weighted average of its evaluator
+aggregates; `None` when unavailable) and `evaluation_coverage` (expected and
+succeeded evaluations and fully evaluated cases; `None` when the frozen
+evaluator plan is unavailable). `compare_runs()` reports
+`summary.overall_score_delta`.
 
 Use `references/agent-gym.md` for the executable workflow and trust boundary.
 Use the session API when the trusted runner must isolate untrusted execution,
