@@ -313,12 +313,8 @@ files, trace evidence, latency, and token usage; do not choose a variant from
 the overall score alone. Paired comparison requires compatible runs from the same
 immutable benchmark and evaluator setup.
 
-Each variant exposes one canonical `overall_score` (the weighted average of its
-available evaluator aggregates, 0–1; `None` when none is available), the same
-value shown on the leaderboard, variant details, and export, with an
-`evaluation_coverage` object reporting expected/succeeded evaluations and fully
-evaluated cases; `compare_runs()` reports `summary.overall_score_delta`. There is
-no separate case-average or composite run total. Inspect `score_status_counts`
+Read each variant's `overall_score` together with its `evaluation_coverage`:
+a partially evaluated variant still gets a score. Inspect `score_status_counts`
 before trusting an aggregate. Failed, skipped,
 and `insufficient_evidence` results indicate missing score coverage even when
 other metrics succeeded. Verifier metrics appear independently and expose
