@@ -285,13 +285,10 @@ Constructor args: `api_key`, `access_token`, `ai_application_id`, `endpoint`, `t
 
 ### Model discovery
 
-`client.models.list()` returns the models available to the client's AI
-Application as `{"data": [...]}`. Each entry exposes `id` (pass this when
-selecting a model), `name`, `provider`, `group`, an optional `region`, and
-`judgeEligible`. When setting an explicit benchmark judge model on an evaluator,
-choose an `id` whose `judgeEligible` is `true` — non-eligible models are rejected
-with HTTP 400 and code `invalid_judge_model`; omit the model to use the
-evaluator default. Requires a platform release that exposes `GET /api/v1/models`.
+`client.models.list()` (CLI: `promptic models list`) returns `{"data": [...]}`
+with the model `id`s available to the AI Application. Use these `id`s when you
+set a model. An explicit Agent Optimization judge model must have
+`judgeEligible: true`.
 
 ### API reference
 
@@ -560,7 +557,7 @@ promptic ai-application list         # List accessible AI Applications
 promptic ai-application select <id>  # Select active AI Application
 
 # Models
-promptic models list                # List models available to the AI Application (add --json)
+promptic models list                # Models available to the AI Application; Judge=yes marks judge-eligible IDs (--json)
 
 # Traces
 promptic traces list                # List recent traces

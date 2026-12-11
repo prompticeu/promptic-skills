@@ -195,10 +195,10 @@ inline metric scoring into the API's separate binding map. Verifier metrics
 aggregate independently, so `VerifierAgent` has no evaluator-level weight.
 The lower-level `MetricBinding` mapping remains available for compatibility but
 must not configure a metric that already has non-default inline scoring.
-`FieldLevelJudge`, `VerifierAgent`, and `ExpectedBehaviorJudge` each accept an
-optional `model` (`str`) to override the default LLM judge; an explicit value
-must be `judgeEligible` (see [Models](#models)). `ExpectedBehaviorJudge` also
-accepts a `behavior_compliance` metric binding.
+`AIJudge`, `VerifierAgent`, and `ExpectedBehaviorJudge` accept an optional
+`model`; an explicit value must be a `judgeEligible` model ID (see
+[Models](#models)). `ExpectedBehaviorJudge` also accepts a `behavior_compliance`
+metric binding.
 
 ```python
 CodeFunction(
@@ -343,19 +343,13 @@ responses expose the scope as `aiApplicationId`.
 client.models.list() -> AvailableModelList
 ```
 
-Lists the models available to the client's AI Application (backed by
-`GET /api/v1/models`). The result is `{"data": [AvailableModel, ...]}`. Each
-`AvailableModel` has `id` (the value to pass when selecting the model), `name`,
-`provider`, `group` (`"openai" | "platform" | "google" | "custom" |
-"openrouter"`), `judgeEligible` (bool), and an optional `region` (`"eu" | "us" |
-"global"`). Availability follows the AI Application's provider configuration and
-disabled-model settings; disabled models are omitted.
-
-Use `judgeEligible` to pick a valid benchmark judge model: only records with
-`judgeEligible == True` can be set as an explicit judge model on a benchmark
-evaluator (see the judge-model selection note in
-`references/agent-benchmark.md`). Requires a platform release that exposes
-`GET /api/v1/models`; older platforms return an API error.
+Returns `{"data": [AvailableModel, ...]}` for the models available to the AI
+Application; disabled models are omitted. Each `AvailableModel` has `id` (pass
+this when selecting a model), `name`, `provider`, `group` (`"openai" |
+"platform" | "google" | "custom" | "openrouter"`), `judgeEligible` (bool), and an
+optional `region` (`"eu" | "us" | "global"`). Only IDs with
+`judgeEligible == True` can be set as an explicit Agent Optimization judge
+model.
 
 ## Components
 

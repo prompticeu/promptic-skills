@@ -84,15 +84,12 @@ Choose the least complex evaluator that can measure the requirement:
 5. Choose `VerifierAgent` when evaluation requires a multi-step investigation
    across files, outputs, expected evidence, or traces.
 
-Judge model selection: evaluators that call an LLM judge (`FieldLevelJudge`,
-`VerifierAgent`, and `ExpectedBehaviorJudge` each accept an optional `model`)
-may take an explicit judge model, but only models marked `judgeEligible` in the
-AI Application's
-available-model list can be used. Discover them with `client.models.list()` (or
-`promptic models list`) and choose an `id` whose `judgeEligible` is `true`; omit
-the model to use the evaluator default. On create, update, and revision-draft
-writes, an explicit non-eligible model is rejected with HTTP 400 and code
-`invalid_judge_model`, and the error lists the valid model IDs.
+Judge models: `AIJudge`, `VerifierAgent`, and `ExpectedBehaviorJudge` accept an
+optional `model`; omit it to use the platform default. An explicit model must be
+an `id` with `judgeEligible: true` from `client.models.list()` (or
+`promptic models list`). Otherwise benchmark create, update, and revision-draft
+writes raise `AgentGymAPIError` with code `invalid_judge_model`, and
+`details["validModelIds"]` lists the allowed IDs.
 
 ### Classification F1
 
