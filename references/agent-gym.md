@@ -24,6 +24,9 @@ externally run Agent variants.
   trusted coordinator, start a resumable session, materialize the frozen
   inputs, persist each prediction, finalize, wait, and recover by submission ID
   after interruption.
+- **Let Promptic design and run variants:** when the user asks for an automatic
+  or managed optimization, or names the Auto Engineer, use billed Auto
+  Engineer optimization runs instead; see [auto-engineer.md](auto-engineer.md).
 
 ## Choose the execution interface
 
@@ -138,6 +141,14 @@ Agent Optimization is an evidence-driven iteration loop:
 Keep the benchmark fixed while comparing architectures. If the goal, cases,
 schemas, or evaluators change, publish a new benchmark version and establish a
 new baseline instead of treating its scores as directly comparable.
+
+The managed alternative is an Auto Engineer optimization run: Promptic writes,
+runs, and scores the variants against the same published benchmark and adds
+them to the same leaderboard. It is billed and only available when managed
+optimization runs are enabled for the AI Application, so propose it to the
+user rather than starting one; see [auto-engineer.md](auto-engineer.md). A run
+can start from a submitted variant, and its winning variant can be exported
+and developed further in this loop.
 
 ## Optionally configure the Agent externally
 

@@ -242,6 +242,87 @@ Use `references/agent-gym.md` for the executable workflow and trust boundary.
 Use the session API when the trusted runner must isolate untrusted execution,
 resume after a restart, or control protocol steps directly.
 
+### Auto Engineer optimization runs
+
+Billed. Follow the consent rules in [auto-engineer.md](auto-engineer.md)
+before any `start` or `continue_from`. Requires `promptic-sdk` 1.10.0 or
+later. `AsyncAgentGymClient` exposes the same methods (await them;
+`iter_activity` is an async iterator, and `wait` accepts sync or async
+callbacks).
+
+```python
+client.list_execution_environments() -> ExecutionEnvironmentList
+
+runs = client.optimization_runs
+runs.estimate(benchmark_id: str, config: OptimizationRunConfig | None = None) -> OptimizationRunEstimate | None
+runs.start(benchmark_id: str, config: OptimizationRunConfig | None = None) -> OptimizationRun
+runs.continue_from(run: str | OptimizationRun, config: OptimizationRunConfig | None = None) -> OptimizationRun
+runs.continuation_config(run: str | OptimizationRun) -> OptimizationRunConfig
+runs.list() -> list[OptimizationRun]
+runs.get(run_id: str, *, events_after: int | None = None, events_only: bool = False) -> OptimizationRunDetails
+runs.get_run(run_id: str) -> OptimizationRun
+runs.stop(run_id: str) -> OptimizationRun
+runs.wait(
+    run_id: str,
+    *,
+    max_wait: float = 6 * 3600,
+    poll_interval: float = 10,
+    on_update: Callable[[OptimizationRun, list[OptimizationRunEvent]], Any] | None = None,
+    events_after: int | None = None,
+) -> OptimizationRun
+runs.export_variant_code(run_id: str, *, variant: str | None = None) -> str
+runs.get_activity(run_id: str, *, after: int | None = None, before: int | None = None) -> OptimizationRunActivityPage
+runs.iter_activity(run_id: str, *, after: int = 0) -> Iterator[OptimizationRunEvent]
+
+OptimizationRunConfig(
+    max_generations: int | None = None,          # 1-10; platform default 3
+    variants_per_generation: int | None = None,  # 1-8; platform default 3
+    winners_per_generation: int | None = None,   # <= variants_per_generation
+    target_score: float | None = None,           # 0-1
+    min_improvement: float | None = None,        # 0-1
+    seed_bundle_refs: Sequence[VariantReference | Mapping[str, str]] = (),
+    execution_environment_version_id: str | None = None,  # an environment versionId
+    execution_model: str | None = None,
+    directive: str | None = None,
+    objective: str | None = None,
+    max_spend_cents: int | None = None,          # >= estimate minimumBudgetCents
+)
+VariantReference(name: str, version: str)        # VariantReference.parse("name@version")
+```
+
+All types are importable from `promptic_sdk`. `OptimizationRunConfig` checks
+types and ranges locally and sends only the fields that were set; the platform
+validates the rest. Responses are typed dictionaries of the API's JSON:
+
+- `OptimizationRun`: `id`, `datasetId` (benchmark ID), `revisionId`, `status`
+  (`queued` | `running` | `succeeded` | `failed` | `stopped`), `config`,
+  `state` (`generations`, `best`, `stop_reason`, `stop_requested`,
+  `judge_models`, `execution_environment`), `error` (`None` or
+  `{"code", "message"}`), and timestamps. `list()` adds `datasetName`.
+- `OptimizationRunDetails`: `loop`, `events`, `hasMoreEvents`,
+  `taskLeaderboard`, `benchmarkProgress`, `cost` (`totalUsd`, `engineerUsd`,
+  `scoringUsd`), and `budget` (`maximumCents`, `chargedCents`, `currency`, or
+  `None`).
+- `OptimizationRunEstimate`: `currency`, `minimumCents`, `probableCents`,
+  `maximumCents`, `engineeringCents`, `sandboxComputeCents`,
+  `prompticCredits`, `minimumBudgetCents`.
+- `OptimizationRunActivityPage`: `loop`, `events`, `cursor`, `before`,
+  `hasMore`, `captureStatus` (`collecting` | `complete` | `incomplete`).
+- `ExecutionEnvironmentList`: `environments` (each with `id`, `name`,
+  `scope`, `versionId`, `version`, `isLatest`, `isDefault`, `runtime`,
+  `models`, `variables`, `network`), `defaultVersionId`, and
+  `defaultUnavailable`.
+
+`wait()` raises `TimeoutError` after `max_wait`; the run keeps going.
+`continuation_config()` returns the dashboard's continuation defaults
+(`max_generations`, `variants_per_generation`, `execution_model`,
+`max_spend_cents`, the environment version while it is still latest, and the
+best variant as seed). `continue_from()` uses them without a config; a passed
+config is used as given, with only `seed_bundle_refs` replaced. Both raise
+`ValueError` when the run has no best variant.
+Refusals raise `AgentGymAPIError` with `status_code`, `code`, `message`, and
+`details`; see the failure table in [auto-engineer.md](auto-engineer.md#failures).
+
 ## AI Application
 
 ```python
