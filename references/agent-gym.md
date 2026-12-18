@@ -293,6 +293,16 @@ writes, and requests scoring for the existing run. Reuse stable idempotency
 keys when retrying the same session creation or scoring submission; using the
 same key for different content returns a conflict.
 
+To show model cost in the platform's Business Impact view, report model usage
+per prediction: set `AgentGymCaseResult.model_usage` to `{"version": 1,
+"complete": True, "calls": [...]}`. Each call needs a unique `call_id`,
+`provider`, `model`, `input_tokens` and `output_tokens` (totals already include
+cache and reasoning tokens). List every call, including retries, embeddings and
+subagents, and set `complete` to `False` if any are missing. To report a cost,
+add `cost_usd` together with `cost_basis` (`"measured"` or `"estimated"`) and
+`pricing_basis`. Without `model_usage`, the platform falls back to model spans
+in the prediction's linked traces.
+
 ## Inspect and compare results
 
 The CLI has no result or comparison commands; use the SDK:
