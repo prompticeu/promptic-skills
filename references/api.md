@@ -386,7 +386,8 @@ client.create_experiment(
     initial_prompt=None,
     name=None,
     description=None,
-    provider="openai",               # "openai" | "openrouter" | "custom" | "google"
+    provider="openai",               # "openai" | "openrouter" | "custom" | "google" | "platform"
+                                     # platform: target_model = model id without "platform:", optimizer must be "prompticV2"
     optimizer="prompticV2",          # "prompticV2" | "miproV2" | "bootstrapFewShot" | "gepa"
     hyperparameters=None,            # epochs=0 evaluates only
     evaluation_only=False,           # explicit convenience for epochs=0
