@@ -423,6 +423,33 @@ with PrompticClient() as client:
     print(prompt["prompt"])
 ```
 
+### Multilabel classification
+
+When one input can have several labels, or none (a ticket that is both `billing`
+and `refund`), create a multilabel classification run instead of inventing combined
+labels. Put each case's labels in one `expectedPayload` value, either delimited
+(`"billing; refund"`) or as a JSON array (`'["billing", "refund"]'`); an empty string
+means no label applies. With the matching SDK/CLI and server release:
+
+```python
+exp = client.create_experiment(
+    ai_component_id="comp_...",
+    target_model="gpt-5.6-luna",
+    task_type="classification",          # required for multilabel
+    optimizer="prompticV2",              # required for multilabel
+    initial_prompt="Tag the support ticket: {ticket}",
+    multi_label=True,
+    label_delimiter="|",                 # optional; ";" by default
+)
+```
+
+Older clients pass `hyperparameters={"multiLabel": True, "labelDelimiter": "|"}`;
+the CLI uses `promptic experiments create ... --multi-label [--label-delimiter "|"]`.
+Use an `f1` evaluator: each case gets partial credit for the labels it gets right,
+and the overall score counts individual labels (micro F1) unless the evaluator sets
+another `average` (`macro`, `weighted` or `samples`). Predictions are JSON arrays
+such as `["billing","refund"]`. Label order and duplicates do not matter.
+
 ### Custom code evaluators
 
 For custom deterministic scoring of a prompt experiment, use evaluator type
@@ -577,6 +604,7 @@ promptic components delete <id>     # Delete a component and its data (409 while
 # Experiments
 promptic experiments list           # List experiments
 promptic experiments create         # Create experiment (interactive wizard)
+promptic experiments create ... --multi-label [--label-delimiter "|"]  # Multilabel classification
 promptic experiments create-tool-selection --component-id <id> --tools tools.json --test-cases cases.json [--start]
 promptic experiments get <id>       # Get experiment details
 promptic experiments update <id>    # Update a pending experiment
