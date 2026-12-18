@@ -452,6 +452,9 @@ The case-results method returns `data`, `iterationScores`, `nextCursor`, `total`
 iteration number 0. Sorting applies before pagination; follow `nextCursor` with
 the same filters and sort. Limits are 1–100. Use `sort="score"` to inspect low
 scores first. This reads saved results and does not trigger inference.
+`predictionAdditional` holds extra details saved with the prediction, such as
+reasoning, tool calls or an error. Internal billing and usage records are not
+included: read costs from usage reporting, not from case rows.
 
 
 Each `Experiment` exposes its `aiComponentId` and a dedicated `datasetId`.
