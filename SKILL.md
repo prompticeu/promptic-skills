@@ -443,11 +443,14 @@ exp = client.create_experiment(
 )
 ```
 
-Older clients pass `hyperparameters={"multiLabel": True, "labelDelimiter": "|"}`;
-the CLI uses `promptic experiments create ... --multi-label [--label-delimiter "|"]`.
+Older clients pass `hyperparameters={"epochs": 3, "numFewShots": 8,
+"multiLabel": True, "labelDelimiter": "|"}`; the server requires `epochs` and
+`numFewShots` whenever `hyperparameters` is sent. The CLI uses
+`promptic experiments create ... --multi-label [--label-delimiter "|"]`.
 Use an `f1` evaluator: each case gets partial credit for the labels it gets right,
-and the overall score counts individual labels (micro F1) unless the evaluator sets
-another `average` (`macro`, `weighted` or `samples`). Predictions are JSON arrays
+and the overall score counts individual labels (micro F1) unless the evaluator's
+`config` sets another `average`, e.g. `{"average": "macro"}` (`macro`, `weighted`
+or `samples`). Predictions are JSON arrays
 such as `["billing","refund"]`. Label order and duplicates do not matter.
 
 ### Custom code evaluators
