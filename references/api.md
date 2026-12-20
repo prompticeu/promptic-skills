@@ -389,13 +389,15 @@ client.create_experiment(
     provider="openai",               # "openai" | "openrouter" | "custom" | "google" | "platform"
                                      # platform: target_model = model id without "platform:", optimizer must be "prompticV2"
     optimizer="prompticV2",          # "prompticV2" | "miproV2" | "bootstrapFewShot" | "gepa"
-    hyperparameters=None,            # epochs=0 evaluates only
+    hyperparameters=None,            # epochs=0 evaluates only; multiLabel/labelDelimiter for older clients
     evaluation_only=False,           # explicit convenience for epochs=0
     prompt_format=None,              # "single" | "multi_message"
     initial_prompt_messages=None,    # ordered role/content dictionaries
     initial_prediction_model_schema=None,
     optimization_guidance=None,
     input_variables=None,              # [{"name": "message", "column": "message"}]
+    multi_label=False,               # several labels (or none) per case; classification + prompticV2 only
+    label_delimiter=None,            # separator in plain-text label lists; ";" by default
 ) -> Experiment
 client.create_tool_selection_experiment(
     ai_component_id: str,
